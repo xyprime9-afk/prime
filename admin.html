@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Midnight Admin Dashboard</title>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      font-family: 'Inter', sans-serif;
+      background:#070B14;
+      color:white;
+      min-height:100vh;
+      padding:40px;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:'';
+      position:fixed;
+      width:500px;
+      height:500px;
+      background:rgba(0,255,255,0.08);
+      filter:blur(120px);
+      top:-200px;
+      left:-100px;
+      z-index:-1;
+    }
+
+    body::after{
+      content:'';
+      position:fixed;
+      width:500px;
+      height:500px;
+      background:rgba(168,85,247,0.08);
+      filter:blur(120px);
+      bottom:-200px;
+      right:-100px;
+      z-index:-1;
+    }
+
+    .header{
+      margin-bottom:40px;
+    }
+
+    .header h1{
+      font-size:40px;
+      font-weight:700;
+    }
+
+    .header p{
+      color:#94A3B8;
+      margin-top:8px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:30px;
+    }
+
+    .card{
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.08);
+      backdrop-filter:blur(20px);
+      border-radius:28px;
+      padding:28px;
+      box-shadow:0 10px 40px rgba(0,0,0,0.35);
+    }
+
+    .card h2{
+      margin-bottom:24px;
+      font-size:26px;
+    }
+
+    .form-group{
+      margin-bottom:20px;
+    }
+
+    label{
+      display:block;
+      margin-bottom:8px;
+      color:#CBD5E1;
+      font-size:14px;
+    }
+
+    input,
+    select{
+      width:100%;
+      padding:14px;
+      border:none;
+      outline:none;
+      border-radius:14px;
+      background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.08);
+      color:white;
+      font-size:15px;
+      transition:0.3s;
+    }
+
+    input:focus,
+    select:focus{
+      border-color:#06B6D4;
+      box-shadow:0 0 0 4px rgba(6,182,212,0.2);
+    }
+
+    button{
+      border:none;
+      cursor:pointer;
+      transition:0.3s;
+      font-weight:600;
+    }
+
+    .save-btn{
+      width:100%;
+      padding:15px;
+      border-radius:14px;
+      background:#06B6D4;
+      color:black;
+      font-size:16px;
+    }
+
+    .save-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 10px 30px rgba(6,182,212,0.4);
+    }
+
+    .orders-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:25px;
+    }
+
+    .badge{
+      background:rgba(239,68,68,0.15);
+      color:#FCA5A5;
+      padding:8px 14px;
+      border-radius:999px;
+      font-size:13px;
+    }
+
+    .orders-list{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      max-height:600px;
+      overflow-y:auto;
+      padding-right:6px;
+    }
+
+    .order{
+      background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.06);
+      border-radius:18px;
+      padding:18px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .order h3{
+      margin-bottom:6px;
+    }
+
+    .order p{
+      color:#94A3B8;
+      font-size:14px;
+      margin-bottom:4px;
+    }
+
+    .deliver-btn{
+      background:#22C55E;
+      color:black;
+      padding:12px 18px;
+      border-radius:12px;
+    }
+
+    .deliver-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 10px 25px rgba(34,197,94,0.35);
+    }
+
+    .empty{
+      text-align:center;
+      color:#94A3B8;
+      padding:40px 0;
+    }
+
+    .footer{
+      text-align:center;
+      margin-top:40px;
+      color:#64748B;
+      font-size:14px;
+    }
+
+    ::-webkit-scrollbar{
+      width:6px;
+    }
+
+    ::-webkit-scrollbar-thumb{
+      background:rgba(255,255,255,0.15);
+      border-radius:10px;
+    }
+
+    @media(max-width:900px){
+      .grid{
+        grid-template-columns:1fr;
+      }
+
+      body{
+        padding:20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Midnight Admin Dashboard</h1>
+    <p>Manage Products & Orders</p>
+  </div>
+
+  <div class="grid">
+
+    <!-- Product Form -->
+    <div class="card">
+      <h2>Add New Product</h2>
+
+      <form id="productForm">
+
+        <div class="form-group">
+          <label>Product Name</label>
+          <input type="text" id="name" placeholder="iPhone 15" required>
+        </div>
+
+        <div class="form-group">
+          <label>Image URL</label>
+          <input type="text" id="image" placeholder="https://image-url.com" required>
+        </div>
+
+        <div class="form-group">
+          <label>Price</label>
+          <input type="number" id="price" placeholder="999" required>
+        </div>
+
+        <div class="form-group">
+          <label>Category</label>
+          <select id="category">
+            <option>Electronics</option>
+            <option>Clothes</option>
+          </select>
+        </div>
+
+        <button class="save-btn" type="submit">
+          Save Product
+        </button>
+
+      </form>
+    </div>
+
+    <!-- Orders -->
+    <div class="card">
+
+      <div class="orders-top">
+        <h2>Pending Orders</h2>
+        <div class="badge" id="pendingCount">
+          0 Pending
+        </div>
+      </div>
+
+      <div class="orders-list" id="ordersList"></div>
+
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Powered by Supabase • Midnight Glass UI
+  </div>
+
+  <script>
+
+    // ==============================
+    // SUPABASE
+    // ==============================
+
+    const SUPABASE_URL =
+      "https://oxytxkdtzckwlvewerdt.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94eXR4a2R0emNrd2x2ZXdlcmR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzOTU2OTYsImV4cCI6MjA5Mzk3MTY5Nn0.-u4kh6aeH5eyoFNFe4n74RsGsT6YF4rIIxfth2Qydwg";
+
+    const client = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    // ==============================
+    // DOM
+    // ==============================
+
+    const productForm = document.getElementById("productForm");
+    const ordersList = document.getElementById("ordersList");
+    const pendingCount = document.getElementById("pendingCount");
+
+    // ==============================
+    // FETCH ORDERS
+    // ==============================
+
+    async function fetchOrders() {
+
+      const { data, error } = await client
+        .from("orders")
+        .select("*")
+        .eq("status", "pending")
+        .order("id", { ascending:false });
+
+      if(error){
+        console.log(error.message);
+        return;
+      }
+
+      renderOrders(data);
+    }
+
+    // ==============================
+    // RENDER ORDERS
+    // ==============================
+
+    function renderOrders(orders){
+
+      ordersList.innerHTML = "";
+
+      pendingCount.innerText =
+        `${orders.length} Pending`;
+
+      if(orders.length === 0){
+
+        ordersList.innerHTML = `
+          <div class="empty">
+            No Pending Orders
+          </div>
+        `;
+
+        return;
+      }
+
+      orders.forEach(order => {
+
+        ordersList.innerHTML += `
+          <div class="order">
+
+            <div>
+              <h3>
+                ${order.customer_name || "Customer"}
+              </h3>
+
+              <p>
+                Product:
+                ${order.product_name}
+              </p>
+
+              <p>
+                Order ID:
+                #${order.id}
+              </p>
+            </div>
+
+            <button
+              class="deliver-btn"
+              onclick="deliverOrder(${order.id})"
+            >
+              Deliver
+            </button>
+
+          </div>
+        `;
+      });
+    }
+
+    // ==============================
+    // ADD PRODUCT
+    // ==============================
+
+    productForm.addEventListener(
+      "submit",
+      async (e) => {
+
+        e.preventDefault();
+
+        const product = {
+          name:
+            document.getElementById("name").value,
+
+          image_url:
+            document.getElementById("image").value,
+
+          price:Number(
+            document.getElementById("price").value
+          ),
+
+          category:
+            document.getElementById("category").value
+        };
+
+        const { error } = await client
+          .from("products")
+          .insert([product]);
+
+        if(error){
+          alert(error.message);
+          return;
+        }
+
+        alert("✅ Product Added");
+
+        productForm.reset();
+      }
+    );
+
+    // ==============================
+    // DELIVER ORDER
+    // ==============================
+
+    async function deliverOrder(id){
+
+      const { error } = await client
+        .from("orders")
+        .update({ status:"delivered" })
+        .eq("id", id);
+
+      if(error){
+        alert(error.message);
+        return;
+      }
+
+      fetchOrders();
+    }
+
+    // ==============================
+    // AUTO LOAD
+    // ==============================
+
+    fetchOrders();
+
+  </script>
+
+</body>
+</html>
